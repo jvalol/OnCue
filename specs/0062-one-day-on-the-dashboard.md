@@ -72,9 +72,23 @@ of these is a manual check on the deployed dashboard, recorded in Verification.
   (three rows with times and countries next to that day's views is the tie the privacy page
   says isn't kept).
 
+### Decided while building (2026-11-18)
+- The window didn't need an end. A day is asked for with `= day`, the range with `>= start` as
+  before, and with a day the `range` parameter isn't read at all.
+- A selected day is always one of the charts' columns. A day in the address that the loaded
+  range doesn't contain, or that isn't a date, is dropped and the address rewritten.
+- The no-referrer row is a plain line under the bars, not a bar. Most views name no site, and
+  one long bar would flatten the hosts that did.
+- The day line reuses the words the page already has (Downloads, Homebrew, Website, Page views)
+  as labelled figures rather than a sentence, so it has no plurals to get wrong and adds no copy.
+- Choosing a day from a chart scrolls the cards into view, since they sit below the charts.
+  A day restored from the address doesn't scroll.
+- The endpoint's 400 text for a bad day follows the one for a bad range. The page never sends a
+  bad day, so nobody reads it there.
+
 ## Gates
-- [ ] `scripts/check` passes (no copy markers, clean build, unit tests green)
-- [ ] `node_modules/.bin/tsc --noEmit -p .` is clean. No Node version is set for this folder, so
+- [x] `scripts/check` passes (no copy markers, clean build, unit tests green)
+- [x] `node_modules/.bin/tsc --noEmit -p .` is clean. No Node version is set for this folder, so
       it runs with one named: `ASDF_NODEJS_VERSION=24.18.0`. Clean on 2026-11-18 before any
       change.
 - [ ] The manual checks above, done on the deployed dashboard and recorded in Verification
@@ -83,13 +97,29 @@ of these is a manual check on the deployed dashboard, recorded in Verification.
 > and removes the marker himself. In a spec, describe what the copy must convey.
 
 ## Tasks
-- [ ] `stats.mts`: the `day` parameter, the window's end, `unreferred`
-- [ ] Dashboard: selecting a day from either chart, by pointer and by keyboard
-- [ ] Dashboard: the day line, the cards on the day's response, the way back, the address
-- [ ] Dashboard: the no-referrer row in the Referrers card
+- [x] `stats.mts`: the `day` parameter, `unreferred`
+- [x] Dashboard: selecting a day from either chart, by pointer and by keyboard
+- [x] Dashboard: the day line, the cards on the day's response, the way back, the address
+- [x] Dashboard: the no-referrer row in the Referrers card
 - [ ] The manual checks, on the deployed page
 
 ## Verification
+2026-11-18, before any push, with the page served by `scripts/site` and `/api/stats` replaced in
+the browser by made-up numbers (the query itself has not run anywhere yet):
+- A click on a column selected its day in both charts, asked for `?day=` once, put the day in
+  the address, showed the day line and filled the four cards from the day's response while the
+  tiles stayed on the range.
+- Arrow keys then Enter selected a day and kept focus on the chart. Escape, the day line's
+  control and a change of range each cleared it.
+- A reload with `?range=30&day=2026-11-17` came back with that day selected. A day outside the
+  range and a day that wasn't a date were dropped. A failed load kept the day in the address.
+- A day whose response was empty showed the cards' empty lines. No sideways scroll at 375px.
+- `isRealDay` run in Node: 2026-11-17 and 2024-02-29 pass; 2026-02-30, 2026-02-29, 2026-13-01,
+  2026-11-7, an empty string and a trailing space are refused.
+- `tsc --noEmit` clean, and `scripts/check` passed once Jake had approved the four strings with
+  the lines on screen and struck their markers.
+
+Still to do on the deployed dashboard: every criterion above against real rows.
 
 ## Open questions
 1. Resolved (Jake, 2026-11-18): push and check on the live dashboard. No PGlite run.
