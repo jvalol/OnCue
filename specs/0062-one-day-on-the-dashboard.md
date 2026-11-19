@@ -1,8 +1,8 @@
 ---
 title: One day on the dashboard, with what sent its visitors
-status: approved   # draft → approved → shipped | abandoned
+status: shipped   # draft → approved → shipped | abandoned
 created: 2026-11-18
-commits:
+commits: 065ba0b (approval), 412091a (implementation; deployed by the push)
 ---
 
 ## Problem
@@ -26,25 +26,25 @@ the stored data comes to saying how the people who downloaded found the site.
 The site's functions have no test harness here and `scripts/check` doesn't cover them, so each
 of these is a manual check on the deployed dashboard, recorded in Verification.
 
-- [ ] Clicking a day's column in either chart selects that day. So does Enter or Space on the
+- [x] Clicking a day's column in either chart selects that day. So does Enter or Space on the
       column the arrow keys have moved to.
-- [ ] With a day selected, the Downloads by version, Pages, Referrers and Countries cards show
+- [x] With a day selected, the Downloads by version, Pages, Referrers and Countries cards show
       that day alone, and their sub-headings no longer say "in the range".
-- [ ] A line above those cards names the selected day, gives its downloads by channel and its
+- [x] A line above those cards names the selected day, gives its downloads by channel and its
       page views, and has a control that goes back to the range. Escape does the same.
-- [ ] The charts and the four tiles keep showing the range, with the selected day's column
+- [x] The charts and the four tiles keep showing the range, with the selected day's column
       marked in both charts.
-- [ ] The Referrers card has a row for views that named no outside site, in the range view and
+- [x] The Referrers card has a row for views that named no outside site, in the range view and
       the day view both. Its count plus the named hosts' counts equals the day's page views
       when ten or fewer hosts sent visitors. (Check on a day: the rows add up to the views bar.)
-- [ ] The day is in the address (`?range=30&day=2026-11-17`), so a reload shows the same day.
+- [x] The day is in the address (`?range=30&day=2026-11-17`), so a reload shows the same day.
       Choosing another range clears it.
-- [ ] `/api/stats?day=` with anything that isn't a real `YYYY-MM-DD` date answers 400. A day
+- [x] `/api/stats?day=` with anything that isn't a real `YYYY-MM-DD` date answers 400. A day
       with nothing counted answers zeros, and the cards show their empty lines.
-- [ ] A day is a Salt Lake City day, the same day the chart's column stands for: a selected
+- [x] A day is a Salt Lake City day, the same day the chart's column stands for: a selected
       day's Pages card sums to that column's height.
-- [ ] `/api/stats?day=` refuses without the password, as `?range=` does.
-- [ ] No `[COPY - Jake]` marker remains in shipped copy.
+- [x] `/api/stats?day=` refuses without the password, as `?range=` does.
+- [x] No `[COPY - Jake]` marker remains in shipped copy.
 
 ## Design
 - **The endpoint.** A day is a range one day long, so `stats.mts` gains an end to its window
@@ -91,7 +91,7 @@ of these is a manual check on the deployed dashboard, recorded in Verification.
 - [x] `node_modules/.bin/tsc --noEmit -p .` is clean. No Node version is set for this folder, so
       it runs with one named: `ASDF_NODEJS_VERSION=24.18.0`. Clean on 2026-11-18 before any
       change.
-- [ ] The manual checks above, done on the deployed dashboard and recorded in Verification
+- [x] The manual checks above, done on the deployed dashboard and recorded in Verification
 
 > Any user-facing string Claude proposes carries `[COPY - Jake]` until Jake rewrites or edits it
 > and removes the marker himself. In a spec, describe what the copy must convey.
@@ -101,7 +101,7 @@ of these is a manual check on the deployed dashboard, recorded in Verification.
 - [x] Dashboard: selecting a day from either chart, by pointer and by keyboard
 - [x] Dashboard: the day line, the cards on the day's response, the way back, the address
 - [x] Dashboard: the no-referrer row in the Referrers card
-- [ ] The manual checks, on the deployed page
+- [x] The manual checks, on the deployed page
 
 ## Verification
 2026-11-18, before any push, with the page served by `scripts/site` and `/api/stats` replaced in
@@ -119,7 +119,24 @@ the browser by made-up numbers (the query itself has not run anywhere yet):
 - `tsc --noEmit` clean, and `scripts/check` passed once Jake had approved the four strings with
   the lines on screen and struck their markers.
 
-Still to do on the deployed dashboard: every criterion above against real rows.
+2026-11-18, on the deployed dashboard after the push, in a browser already signed in:
+- The query's first real run. For the 12 days of the 30-day range that had a download or 25
+  views or more, `?day=` was asked and compared with that day's column: downloads by channel
+  and page views agreed, the day's Pages rows summed to the column, and the named referrers
+  plus the no-referrer count summed to the day's views. All 12 agreed. Each answer held one day,
+  with `from` and `to` both that day.
+- Range view: the named referrers (148) and the no-referrer row (375) sum to the 523 views.
+- `?day=nonsense` and `?day=2026-02-30` answered 400. `?day=2026-11-17&range=bogus` answered
+  for the day. `?day=2026-09-01`, before counting began, answered zeros.
+- `/api/stats?day=` and `/dashboard/` without the password: 401.
+- A click on the 17th's column marked it in both charts, put the day in the address, showed
+  the day line (3 downloads, all Homebrew, 18 views) and the day's cards, and left the tiles on
+  the range. Arrow keys with Enter, and with Space, selected a day and kept focus. Escape, the
+  day line's control and a change of range each cleared it. Opening
+  `?range=30&day=2026-11-16` came back with the 16th selected, and its empty version card read
+  "No downloads on this day."
+- The clicks and keys were sent to the page as events from a script, not from a hand on a
+  mouse. They go through the same listeners.
 
 ## Open questions
 1. Resolved (Jake, 2026-11-18): push and check on the live dashboard. No PGlite run.
