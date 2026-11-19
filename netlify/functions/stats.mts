@@ -1,8 +1,9 @@
-// Aggregates for the dashboard (spec 0052): GET /api/stats?range=7|30|90|all.
+// Aggregates for the dashboard (spec 0052): GET /api/stats?range=7|30|90|all, or ?day=YYYY-MM-DD
+// for one day alone (spec 0062), which answers in the same shape and wins when both are given.
 //
 // Days are Salt Lake City days, since that's where the person reading this is.
 import type { Config } from "@netlify/functions";
-import { and, count, desc, isNotNull, min, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, isNotNull, isNull, min, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { downloads, pageViews } from "../../db/schema.js";
 import { authFailure, checkDashboardAuth } from "../lib/dashboard-auth.js";
@@ -17,15 +18,24 @@ export default async (req: Request) => {
   const auth = checkDashboardAuth(req, Netlify.env.get("DASHBOARD_PASSWORD"));
   if (auth !== "ok") return authFailure(auth);
 
-  const key = new URL(req.url).searchParams.get("range") ?? "30";
-  if (!(key in RANGES)) return new Response("range must be 7, 30, 90 or all\n", { status: 400 });
-  const days = RANGES[key];
+  const params = new URL(req.url).searchParams;
+  const day = params.get("day");
+  if (day !== null && !isRealDay(day)) return new Response("day must be a date like 2026-11-17\n", { status: 400 });
+  const key = params.get("range") ?? "30";
+  if (day === null && !(key in RANGES)) return new Response("range must be 7, 30, 90 or all\n", { status: 400 });
+  // With a day, the range isn't read at all, so a bad one beside it can't matter.
+  const days = day === null ? RANGES[key] : null;
 
-  // Windows are whole local days, today included.
+  // Windows are whole local days, today included. One day is a window that starts and ends on it.
   const today = localDay(new Date());
   const windowStart = days === null ? null : addDays(today, -(days - 1));
-  const inWindow = (at: SQL | typeof downloads.at | typeof pageViews.at) =>
-    windowStart ? sql`(${at} at time zone ${ZONE_SQL})::date >= ${windowStart}::date` : undefined;
+  const localDate = (at: typeof downloads.at | typeof pageViews.at) => sql`(${at} at time zone ${ZONE_SQL})::date`;
+  const inWindow = (at: typeof downloads.at | typeof pageViews.at): SQL | undefined =>
+    day !== null
+      ? sql`${localDate(at)} = ${day}::date`
+      : windowStart
+        ? sql`${localDate(at)} >= ${windowStart}::date`
+        : undefined;
   const inDownloads = inWindow(downloads.at);
   const inViews = inWindow(pageViews.at);
 
@@ -33,7 +43,7 @@ export default async (req: Request) => {
   const viewDay = sql<string>`to_char(${pageViews.at} at time zone ${ZONE_SQL}, 'YYYY-MM-DD')`;
   const n = () => sql<number>`count(*)::int`;
 
-  const [downloadsByDay, viewsByDay, versions, pages, referrers, downloadCountries, viewCountries, first] =
+  const [downloadsByDay, viewsByDay, versions, pages, referrers, unreferred, downloadCountries, viewCountries, first] =
     await Promise.all([
       db
         .select({ day: downloadDay, channel: downloads.channel, n: n() })
@@ -59,6 +69,12 @@ export default async (req: Request) => {
         .groupBy(pageViews.referrerHost)
         .orderBy(desc(count()))
         .limit(10),
+      // Null is written for a request that named no referrer, and for one that came from the
+      // site's own pages (count.ts), so this is "no outside site", not "typed the address".
+      db
+        .select({ n: n() })
+        .from(pageViews)
+        .where(and(inViews, isNull(pageViews.referrerHost))),
       db
         .select({ country: downloads.country, n: n() })
         .from(downloads)
@@ -80,9 +96,10 @@ export default async (req: Request) => {
     .filter((at): at is Date => at != null)
     .map((at) => localDay(new Date(at)))
     .sort()[0];
-  const from = windowStart ?? firstCounted ?? today;
+  const from = day ?? windowStart ?? firstCounted ?? today;
+  const to = day ?? today;
   const daily = new Map<string, { day: string; brew: number; browser: number; views: number }>();
-  for (let day = from; day <= today; day = addDays(day, 1)) daily.set(day, { day, brew: 0, browser: 0, views: 0 });
+  for (let d = from; d <= to; d = addDays(d, 1)) daily.set(d, { day: d, brew: 0, browser: 0, views: 0 });
   for (const row of downloadsByDay) {
     const entry = daily.get(row.day);
     if (entry && (row.channel === "brew" || row.channel === "browser")) entry[row.channel] += row.n;
@@ -103,9 +120,10 @@ export default async (req: Request) => {
 
   return Response.json(
     {
-      range: key,
+      range: day === null ? key : null,
+      day,
       from,
-      to: today,
+      to,
       countingSince: firstCounted ?? null,
       totals: {
         downloads: sum((d) => d.brew + d.browser),
@@ -117,6 +135,7 @@ export default async (req: Request) => {
       versions: versions.sort((a, b) => compareVersions(b.version, a.version)),
       pages,
       referrers,
+      unreferred: unreferred[0]?.n ?? 0,
       countries: [...countries.values()]
         .sort((a, b) => b.downloads + b.views - (a.downloads + a.views))
         .slice(0, 12),
@@ -129,6 +148,13 @@ function localDay(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(
     date,
   );
+}
+
+// A date that exists, written the way the dashboard writes it: 2026-02-30 is refused.
+function isRealDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const date = new Date(`${day}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
 }
 
 function addDays(day: string, n: number): string {
