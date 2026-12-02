@@ -120,4 +120,4 @@ Maintained by `/spec-new`; `/spec-list` reads the files directly if this drifts.
 | 0060 | Say when arm-at-login can't survive a restart | shipped |
 | 0061 | An App Store preview, drawn by the app | approved |
 | 0062 | One day on the dashboard, with what sent its visitors | shipped |
-| 0063 | Keep where a download came from, and show it | approved |
+| 0063 | Keep where a download came from, and show it | shipped |

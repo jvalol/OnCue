@@ -1,8 +1,8 @@
 ---
 title: Keep where a download came from, and show it
-status: approved   # draft → approved → shipped | abandoned
+status: shipped   # draft → approved → shipped | abandoned
 created: 2026-12-02
-commits:
+commits: f4b8dab (approval), 1c08e1b (implementation; deployed by the push), b8f7bed (the dashboard page restored)
 ---
 
 ## Problem
@@ -28,28 +28,28 @@ on purpose; this is the case that needed it.
 The site's functions have no test harness, so the pure part is run in Node by hand and the rest
 is checked on the deployed site, both recorded in Verification.
 
-- [ ] A zip download whose request names this site as its referrer is recorded as coming from
+- [x] A zip download whose request names this site as its referrer is recorded as coming from
       the site. (Node: the classifier, given the site's own host and the old hostname.)
-- [ ] One whose request names another site is recorded with that site's host, lowercased, without
+- [x] One whose request names another site is recorded with that site's host, lowercased, without
       a leading `www.`, and nothing else from the URL. (Node: the classifier.)
-- [ ] One whose request names no referrer, or one that can't be read as a URL, is recorded as
+- [x] One whose request names no referrer, or one that can't be read as a URL, is recorded as
       naming none. (Node: the classifier.)
-- [ ] Rows from before this shipped are shown as not recorded, never as "no referrer".
+- [x] Rows from before this shipped are shown as not recorded, never as "no referrer".
       (Live: the 30-day range still holds such rows on the day it ships.)
-- [ ] The dashboard has a card that splits the range's downloads, or the selected day's, into
+- [x] The dashboard has a card that splits the range's downloads, or the selected day's, into
       Homebrew, this site, each outside host, no referrer, and not recorded. The rows sum to the
       Downloads figure for the same range or day. (Live.)
-- [ ] `/api/count` refuses to store anything in that column but the two fixed values or a
+- [x] `/api/count` refuses to store anything in that column but the two fixed values or a
       well-formed host; a download row sent without the field is stored as not recorded.
       (Node: the storage rule. A live request by hand would have added a second test row with
       no label on it.)
-- [ ] A download is served exactly as before whether or not the row is stored. (Live: fetch the
+- [x] A download is served exactly as before whether or not the row is stored. (Live: fetch the
       zip, compare its size and checksum with `scripts/check-tap`'s.)
-- [ ] One real download with a made-up referring host appears in the card under that host.
+- [x] One real download with a made-up referring host appears in the card under that host.
       (Live: a single fetch naming `check.oncue.invalid`, which stays in the table as a
       self-labelled test row and adds one to the count.)
-- [ ] The privacy page agrees with what is kept (see Open questions).
-- [ ] No `[COPY - Jake]` marker remains in shipped copy.
+- [x] The privacy page agrees with what is kept (see Open questions).
+- [x] No `[COPY - Jake]` marker remains in shipped copy.
 
 ## Design
 - **What a browser sends.** A click on the site's own download link carries the site's URL as
@@ -102,7 +102,7 @@ is checked on the deployed site, both recorded in Verification.
 ## Gates
 - [x] `scripts/check` passes (no copy markers, clean build, unit tests green)
 - [x] `node_modules/.bin/tsc --noEmit -p .` is clean (with `ASDF_NODEJS_VERSION` named)
-- [ ] The Node run of the classifier and the live checks, recorded in Verification
+- [x] The Node run of the classifier and the live checks, recorded in Verification
 
 > Any user-facing string Claude proposes carries `[COPY - Jake]` until Jake rewrites or edits it
 > and removes the marker himself. In a spec, describe what the copy must convey.
@@ -113,7 +113,7 @@ is checked on the deployed site, both recorded in Verification.
 - [x] `stats.mts`: downloads grouped by where they came from
 - [x] Dashboard: the card, for the range and for a day
 - [x] Privacy page line (marked) and the changelog entry with its feed item
-- [ ] The Node run and the live checks
+- [x] The Node run and the live checks
 
 ## Verification
 2026-12-02, before any push:
@@ -137,8 +137,27 @@ is checked on the deployed site, both recorded in Verification.
   markers. Its first run failed on the app build alone: Xcode 27.2 had arrived without the Metal
   Toolchain component, which Jake downloaded.
 
-Still to do on the deployed site: the migration, the query, the one test row, a zip fetch
-compared with `scripts/check-tap`, and the old rows showing as not recorded.
+2026-12-02, on the deployed site:
+- The migration ran and the query answers: the 30-day range, all time, today and 17 November
+  each returned the split, and each split summed to that window's downloads.
+- One zip fetched with `check.oncue.invalid` as its referrer: 200, 2,244,304 bytes, the same
+  sha256 as the release file and as `scripts/check-tap` reports. It is in the table as the one
+  test row, under that name, and today's count includes it.
+- Every earlier row came back as not recorded: 13 of the 30-day range's 14 website downloads,
+  6 of today's 7.
+- The privacy line, the changelog entry and the feed item are served.
+- The card on the dashboard: Homebrew 6, check.oncue.invalid 1, before this was kept 13, against
+  a Downloads tile of 20. With today selected: 1 and 6, against 7. Escape put the range back.
+
+What went wrong on the way. The command that struck the dashboard's five markers was handed
+over as plain text, lost its backslashes, and as `s/[COPY - Jake] //g` deleted a character and
+the space after it all through `site/dashboard/index.html`. The marker check passed because the
+token was gone, the diff wasn't read, and 1c08e1b shipped a dashboard that loaded with nothing
+in it. Only the private page was affected; the counter, the migration and the public pages were
+checked working while it was broken. b8f7bed is the last clean page plus this spec's card,
+compared byte for byte with a rebuild before it was committed. The first load after that deploy
+sat on dashes for some seconds and the next drew at once, which looked like a cold function and
+wasn't looked into further.
 
 ## Open questions
 1. Resolved (Jake, 2026-12-02): add the dated line to the privacy page, with a changelog entry.
