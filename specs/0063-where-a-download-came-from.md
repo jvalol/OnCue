@@ -1,0 +1,109 @@
+---
+title: Keep where a download came from, and show it
+status: approved   # draft → approved → shipped | abandoned
+created: 2026-12-02
+commits:
+---
+
+## Problem
+On 2 December the site served six zip downloads to five countries, three of which had no page
+view that day. Before that the most on any day was two. The dashboard can't say whether six
+people pressed the download button, whether the zip's link is posted on some other site, or
+whether something fetched the file directly, because a download row keeps the version, the
+channel, the time and the country and nothing else. A page view keeps the host that sent the
+visitor. A download doesn't, though the request carries the same header. Spec 0062 left this out
+on purpose; this is the case that needed it.
+
+## Non-goals
+- No full referring URL, on a download or anywhere. The host only, as page views keep it.
+- Nothing that ties a download to a page view. Each row still stands alone.
+- No reading back into the past. The six downloads of 2 December stay unexplained, and every
+  row before this ships says so instead of guessing.
+- No user-agent class (browser, script, download manager). That's the other half of "who is
+  fetching this" and would be its own spec.
+- No change to Homebrew counting. A brew fetch names no referrer and is already its own channel.
+- Nothing in the app.
+
+## Behaviour (acceptance criteria)
+The site's functions have no test harness, so the pure part is run in Node by hand and the rest
+is checked on the deployed site, both recorded in Verification.
+
+- [ ] A zip download whose request names this site as its referrer is recorded as coming from
+      the site. (Node: the classifier, given the site's own host and the old hostname.)
+- [ ] One whose request names another site is recorded with that site's host, lowercased, without
+      a leading `www.`, and nothing else from the URL. (Node: the classifier.)
+- [ ] One whose request names no referrer, or one that can't be read as a URL, is recorded as
+      naming none. (Node: the classifier.)
+- [ ] Rows from before this shipped are shown as not recorded, never as "no referrer".
+      (Live: the 30-day range still holds such rows on the day it ships.)
+- [ ] The dashboard has a card that splits the range's downloads, or the selected day's, into
+      Homebrew, this site, each outside host, no referrer, and not recorded. The rows sum to the
+      Downloads figure for the same range or day. (Live.)
+- [ ] `/api/count` refuses to store anything in that column but the two fixed values or a
+      well-formed host; a download row sent without the field is stored as not recorded.
+      (Read `count.mts`; live, one request by hand.)
+- [ ] A download is served exactly as before whether or not the row is stored. (Live: fetch the
+      zip, compare its size and checksum with `scripts/check-tap`'s.)
+- [ ] One real download with a made-up referring host appears in the card under that host.
+      (Live: a single fetch naming `check.oncue.invalid`, which stays in the table as a
+      self-labelled test row and adds one to the count.)
+- [ ] The privacy page agrees with what is kept (see Open questions).
+- [ ] No `[COPY - Jake]` marker remains in shipped copy.
+
+## Design
+- **What a browser sends.** A click on the site's own download link carries the site's URL as
+  the referrer. A click on a link from another site carries, by the browsers' default policy,
+  that site's origin. A pasted address, a download manager, a script, a link in an app, and a
+  link from a site that asks browsers to send nothing all carry none. The site sets no referrer
+  policy of its own and the download link is a plain anchor (`site/index.html`), so nothing here
+  strips it.
+- **The column.** `downloads` gains `came_from text`, nullable. Its values say what they mean:
+  `site` for this site's own pages, `none` when the request named no referrer, otherwise the
+  outside host. Null means the row was written before this shipped. It isn't named
+  `referrer_host` like the page views' column because the two don't mean the same: there, this
+  site and no referrer are both null, and here telling those two apart is the point.
+- **The counter.** `count.ts` gets one small function beside `referrerHost` that returns `site`,
+  `none` or a host, and the download row carries it. `count.mts` accepts `site`, `none`, or a
+  host that matches the existing pattern and contains a dot (so a host can never be read as one
+  of the fixed words), and stores null for anything else.
+- **The migration.** `drizzle-kit generate` writes a second folder under
+  `netlify/database/migrations`; Netlify applies it on deploy. Adding a nullable column is safe
+  whichever of the migration and the functions goes live first: a failed insert is dropped, as
+  every counting failure is, and the download is still served.
+- **The dashboard.** `stats.mts` returns the window's downloads grouped by `came_from`, for the
+  range and for a day alike. One new card renders them with the bar list the other cards use.
+  It makes five cards in a two-column grid; where the odd one sits is decided while building.
+- **Strings.** The card's title and sub-heading and the row labels for this site, no referrer
+  and not recorded are new and arrive marked. "Homebrew" is already on the page.
+- **What it will and won't settle.** For a day like 2 December it would say one of three things.
+  "This site" means the downloads came through the page and the page views are being missed.
+  A host names where the link is posted. "No referrer" means the zip was fetched directly,
+  which rules the other two out and still doesn't say by whom.
+- **Rejected:** reusing `referrer_host` with null for both this site and nothing (loses the
+  distinction this exists for); a cutoff date in the code to tell old rows from new ones (a
+  hand-written date that has to match a deploy); three live test downloads, one per case (the
+  classifier is checked in Node, so one live row proves the plumbing).
+
+## Gates
+- [ ] `scripts/check` passes (no copy markers, clean build, unit tests green)
+- [ ] `node_modules/.bin/tsc --noEmit -p .` is clean (with `ASDF_NODEJS_VERSION` named)
+- [ ] The Node run of the classifier and the live checks, recorded in Verification
+
+> Any user-facing string Claude proposes carries `[COPY - Jake]` until Jake rewrites or edits it
+> and removes the marker himself. In a spec, describe what the copy must convey.
+
+## Tasks
+- [ ] `db/schema.ts` and the generated migration
+- [ ] `count.ts`: classify the referrer on a download; `count.mts`: validate and store it
+- [ ] `stats.mts`: downloads grouped by where they came from
+- [ ] Dashboard: the card, for the range and for a day
+- [ ] Privacy page, if question 1 says so
+- [ ] The Node run and the live checks
+
+## Verification
+
+## Open questions
+1. Resolved (Jake, 2026-12-02): add the dated line to the privacy page, with a changelog entry.
+2. Resolved (Jake, 2026-12-02): the one test row is fine.
+3. Resolved by approval as drafted (Jake, 2026-12-02): the migration and the query are checked
+   on the live site after the push.
