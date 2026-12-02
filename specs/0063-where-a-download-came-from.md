@@ -41,7 +41,8 @@ is checked on the deployed site, both recorded in Verification.
       Downloads figure for the same range or day. (Live.)
 - [ ] `/api/count` refuses to store anything in that column but the two fixed values or a
       well-formed host; a download row sent without the field is stored as not recorded.
-      (Read `count.mts`; live, one request by hand.)
+      (Node: the storage rule. A live request by hand would have added a second test row with
+      no label on it.)
 - [ ] A download is served exactly as before whether or not the row is stored. (Live: fetch the
       zip, compare its size and checksum with `scripts/check-tap`'s.)
 - [ ] One real download with a made-up referring host appears in the card under that host.
@@ -84,23 +85,60 @@ is checked on the deployed site, both recorded in Verification.
   hand-written date that has to match a deploy); three live test downloads, one per case (the
   classifier is checked in Node, so one live row proves the plumbing).
 
+### Decided while building (2026-12-02)
+- The classifier and the storage rule are one small file, `netlify/lib/came-from.ts`, used by
+  both halves of the counter, the way `dashboard-auth.ts` is shared. The page views'
+  `referrerHost` is now derived from it, so the referer header is read in one place.
+- A referring host with no dot in it (`localhost`, an intranet name) counts as naming none. It
+  isn't a public site, and without a dot it couldn't be told from the two fixed words.
+- The card sits beside Downloads by version, and Countries spans the bottom row: two cards
+  about downloads, two about views, one about both.
+- The changelog entry is the first that isn't a release. The parser in `scripts/store` skips a
+  heading that isn't a version number, and `scripts/release` greps for the version it ships, so
+  neither minds. The counting that began on 25 September never got an entry of its own.
+- The privacy line, the changelog entry and the feed item all say 2 December 2026. They need
+  changing if the push lands on another day.
+
 ## Gates
-- [ ] `scripts/check` passes (no copy markers, clean build, unit tests green)
-- [ ] `node_modules/.bin/tsc --noEmit -p .` is clean (with `ASDF_NODEJS_VERSION` named)
+- [x] `scripts/check` passes (no copy markers, clean build, unit tests green)
+- [x] `node_modules/.bin/tsc --noEmit -p .` is clean (with `ASDF_NODEJS_VERSION` named)
 - [ ] The Node run of the classifier and the live checks, recorded in Verification
 
 > Any user-facing string Claude proposes carries `[COPY - Jake]` until Jake rewrites or edits it
 > and removes the marker himself. In a spec, describe what the copy must convey.
 
 ## Tasks
-- [ ] `db/schema.ts` and the generated migration
-- [ ] `count.ts`: classify the referrer on a download; `count.mts`: validate and store it
-- [ ] `stats.mts`: downloads grouped by where they came from
-- [ ] Dashboard: the card, for the range and for a day
-- [ ] Privacy page, if question 1 says so
+- [x] `db/schema.ts` and the generated migration
+- [x] `count.ts`: classify the referrer on a download; `count.mts`: validate and store it
+- [x] `stats.mts`: downloads grouped by where they came from
+- [x] Dashboard: the card, for the range and for a day
+- [x] Privacy page line (marked) and the changelog entry with its feed item
 - [ ] The Node run and the live checks
 
 ## Verification
+2026-12-02, before any push:
+- Node, importing `netlify/lib/came-from.ts` itself: 16 referrers classified as expected (this
+  site under both its names and in capitals, an outside host lowercased and without `www.`,
+  nothing, a string that isn't a URL, hosts without a dot) and 14 values put to the storage
+  rule (the two fixed words and a host kept; a missing field, a number, capitals, a space, a
+  full URL, a dotless word and an over-long host stored as nothing).
+- Node, the real `count.ts` handler with the next handler, the country and the hand-off to
+  `/api/count` faked: a download row carried `site`, an outside host and `none` in turn; a brew
+  fetch carried `none` on the brew channel; `oncue-check-tap` still posted nothing; the response
+  body came back untouched. Page-view rows were the same as before the change.
+- `drizzle-kit generate` wrote one statement: `ALTER TABLE "downloads" ADD COLUMN "came_from" text;`
+- `tsc --noEmit` clean (it covers the functions and the lib, not the edge function).
+- The dashboard served by `scripts/site` with made-up numbers: the card's rows summed to the
+  Downloads tile for the range and to the day's downloads with a day selected, five cards laid
+  out with Countries across the bottom.
+- `scripts/store --self-test` passes with the non-release changelog entry in place, and the feed
+  is well-formed XML.
+- `scripts/check` passed once Jake had signed the privacy page and struck the dashboard's five
+  markers. Its first run failed on the app build alone: Xcode 27.2 had arrived without the Metal
+  Toolchain component, which Jake downloaded.
+
+Still to do on the deployed site: the migration, the query, the one test row, a zip fetch
+compared with `scripts/check-tap`, and the old rows showing as not recorded.
 
 ## Open questions
 1. Resolved (Jake, 2026-12-02): add the dated line to the privacy page, with a changelog entry.
