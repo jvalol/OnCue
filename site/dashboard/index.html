@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<metcharset="utf-8">
-<metname="viewport" content="width=device-width, initial-scale=1">
-<metname="robots" content="noindex, nofollow">
-<title>OnCu- Dashboard</title>
-<linrel="icon" type="image/png" href="../icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>OnCue - Dashboard</title>
+<link rel="icon" type="image/png" href="../icon.png">
 <!--
-Privatdashboard for spec 0052. Behind password (netlify/edge-functions/dashboard-auth.ts);
-thnumbers comfrom /api/stats. Self-contained on purpose: thmarketing site's stylesheets
-and scripts arfor thpublic pages, and nothing hershould breawhen they change.
+  Private dashboard for spec 0052. Behind a password (netlify/edge-functions/dashboard-auth.ts);
+  the numbers come from /api/stats. Self-contained on purpose: the marketing site's stylesheets
+  and scripts are for the public pages, and nothing here should break when they change.
 -->
 <style>
 .viz-root {
@@ -27,7 +27,7 @@ and scripts arfor thpublic pages, and nothing hershould breawhen they change.
 	--series-2: #eb6834; /* orange: browser */
 	--critical: #d03b3b;
 }
-@medi(prefers-color-scheme: dark) {
+@media (prefers-color-scheme: dark) {
 	.viz-root {
 		color-scheme: dark;
 		--page: #111110;
@@ -49,25 +49,25 @@ html, body { margin: 0; }
 body.viz-root {
 	background: var(--page);
 	color: var(--text-primary);
-	font: 14px/1.45 -apple-system, BlinkMacSystemFont, "HelveticNeue", Helvetica, Arial, sans-serif;
+	font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
 	-webkit-font-smoothing: antialiased;
 }
 main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
 
 header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
 h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
-h1 { color: inherit; text-decoration: none; }
-.sinc{ color: var(--text-muted); font-size: 13px; margin: 0; }
+h1 a { color: inherit; text-decoration: none; }
+.since { color: var(--text-muted); font-size: 13px; margin: 0; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
-.rang{ display: inline-flex; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-.rangbutton {
+.range { display: inline-flex; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+.range button {
 	appearance: none; border: 0; background: transparent; color: var(--text-secondary);
 	font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; cursor: pointer;
 }
-.rangbutton:hover { background: var(--hover-wash); }
-.rangbutton[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); font-weight: 600; }
-.rangbutton:focus-visible, .chart svg:focus-visible, summary:focus-visible, .daylinbutton:focus-visibl{ outline: 2px solid var(--series-1); outline-offset: 2px; }
+.range button:hover { background: var(--hover-wash); }
+.range button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); font-weight: 600; }
+.range button:focus-visible, .chart svg:focus-visible, summary:focus-visible, .dayline button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
 
 .error { border: 1px solid var(--critical); color: var(--text-primary); background: var(--surface-1); border-radius: 8px; padding: 12px 14px; margin-bottom: 20px; }
 .error strong { color: var(--critical); }
@@ -77,28 +77,28 @@ h1 { color: inherit; text-decoration: none; }
 
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; }
-.til{ padding: 14px 16px; }
-.til.label { color: var(--text-secondary); font-size: 13px; }
-.til.valu{ font-size: 30px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 2px; }
-.til.not{ color: var(--text-muted); font-size: 12px; }
+.tile { padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 2px; }
+.tile .note { color: var(--text-muted); font-size: 12px; }
 
-/* Onday chosen from chart (spec 0062): this linnames it, and thcards under it show it alone. */
-.daylin{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 20px 4px 0; font-size: 13px; }
+/* One day chosen from a chart (spec 0062): this line names it, and the cards under it show it alone. */
+.dayline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 20px 4px 0; font-size: 13px; }
 .dayline[hidden] { display: none; }
-.daylin.day { font-size: 15px; font-weight: 650; }
-.daylin.figur{ color: var(--text-secondary); }
-.daylin.figurb { color: var(--text-primary); font-weight: 650; font-variant-numeric: tabular-nums; }
-.daylinbutton {
+.dayline .day { font-size: 15px; font-weight: 650; }
+.dayline .figure { color: var(--text-secondary); }
+.dayline .figure b { color: var(--text-primary); font-weight: 650; font-variant-numeric: tabular-nums; }
+.dayline button {
 	appearance: none; margin-left: auto; border: 1px solid var(--border); background: var(--surface-1);
 	color: var(--text-secondary); font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; cursor: pointer;
 }
-.daylinbutton:hover { background: var(--hover-wash); }
+.dayline button:hover { background: var(--hover-wash); }
 #cards .grid2 { transition: opacity 120ms; }
 #cards.loading .grid2 { opacity: 0.5; }
 
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-/* Fivcards: two about downloads, two about views, and thcountries of both across thbottom. */
-.grid2 .wid{ grid-column: 1 / -1; }
+/* Five cards: two about downloads, two about views, and the countries of both across the bottom. */
+.grid2 .wide { grid-column: 1 / -1; }
 .card { padding: 16px; min-width: 0; }
 .card h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
 .card .sub { color: var(--text-muted); font-size: 12px; margin: 0 0 10px; }
@@ -109,10 +109,10 @@ h1 { color: inherit; text-decoration: none; }
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.chart .gridlin{ stroke: var(--grid); stroke-width: 1; }
-.chart .baselin{ stroke: var(--axis); stroke-width: 1; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
 .chart .hit { fill: transparent; cursor: pointer; }
-.chart .hit.activ{ fill: var(--hover-wash); }
+.chart .hit.active { fill: var(--hover-wash); }
 .chart .hit.selected { fill: var(--hover-wash); stroke: var(--text-secondary); stroke-width: 1; }
 .empty { color: var(--text-muted); font-size: 13px; padding: 24px 0; text-align: center; }
 
@@ -127,19 +127,19 @@ h1 { color: inherit; text-decoration: none; }
 .tooltip .row + .row { margin-top: 2px; }
 .tooltip .swatch { width: 12px; height: 2px; border-radius: 1px; flex: none; }
 .tooltip .num { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 2.5em; }
-.tooltip .nam{ color: var(--text-secondary); }
+.tooltip .name { color: var(--text-secondary); }
 
 .bars { list-style: none; margin: 0; padding: 0; }
 .bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 5px 4px; border-radius: 6px; }
 .bars li:hover { background: var(--hover-wash); }
-.bars .nam{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
 .bars .num { color: var(--text-secondary); font-variant-numeric: tabular-nums; text-align: right; }
-.bars .trac{ grid-column: 1 / -1; height: 6px; }
+.bars .track { grid-column: 1 / -1; height: 6px; }
 .bars li.plain { margin-top: 4px; border-top: 1px solid var(--grid); border-radius: 0; }
-.bars li.plain .nam{ color: var(--text-secondary); }
+.bars li.plain .name { color: var(--text-secondary); }
 .bars .fill { height: 6px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
 
-tabl{ width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); }
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
@@ -152,7 +152,7 @@ details .card { margin-top: 10px; max-height: 420px; overflow: auto; }
 
 footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 
-@medi(max-width: 800px) {
+@media (max-width: 800px) {
 	.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.grid2 { grid-template-columns: minmax(0, 1fr); }
 }
@@ -161,12 +161,12 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 <body class="viz-root">
 <main>
 	<header>
-		<h1><href="../">OnCue</a> dashboard</h1>
+		<h1><a href="../">OnCue</a> dashboard</h1>
 		<p class="since" id="since"></p>
 	</header>
 
 	<div class="filters">
-		<div class="range" role="group" aria-label="Datrange">
+		<div class="range" role="group" aria-label="Date range">
 			<button type="button" data-range="7">7 days</button>
 			<button type="button" data-range="30">30 days</button>
 			<button type="button" data-range="90">90 days</button>
@@ -180,13 +180,13 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		<section class="tiles" aria-label="Totals">
 			<div class="tile"><div class="label">Downloads</div><div class="value" id="t-downloads">–</div><div class="note">zip files served</div></div>
 			<div class="tile"><div class="label">Through Homebrew</div><div class="value" id="t-brew">–</div><div class="note" id="t-brew-share">&nbsp;</div></div>
-			<div class="tile"><div class="label">From thwebsite</div><div class="value" id="t-browser">–</div><div class="note" id="t-browser-share">&nbsp;</div></div>
-			<div class="tile"><div class="label">Pagviews</div><div class="value" id="t-views">–</div><div class="note">home, help, changelog, privacy, check, guide</div></div>
+			<div class="tile"><div class="label">From the website</div><div class="value" id="t-browser">–</div><div class="note" id="t-browser-share">&nbsp;</div></div>
+			<div class="tile"><div class="label">Page views</div><div class="value" id="t-views">–</div><div class="note">home, help, changelog, privacy, check, guide</div></div>
 		</section>
 
 		<section class="card">
 			<h2>Downloads per day</h2>
-			<p class="sub">By how thzip was fetched</p>
+			<p class="sub">By how the zip was fetched</p>
 			<ul class="legend">
 				<li><span class="key" style="background: var(--series-1)"></span>Homebrew</li>
 				<li><span class="key" style="background: var(--series-2)"></span>Website</li>
@@ -195,7 +195,7 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		</section>
 
 		<section class="card" style="margin-top: 12px">
-			<h2>Pagviews per day</h2>
+			<h2>Page views per day</h2>
 			<p class="sub">Every counted page, together</p>
 			<div class="chart" id="c-views"></div>
 		</section>
@@ -204,7 +204,7 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		<div class="dayline" id="dayline" hidden>
 			<span class="day" id="dayline-day"></span>
 			<span id="dayline-figures"></span>
-			<button type="button" id="dayline-back">Show thwholrange</button>
+			<button type="button" id="dayline-back">Show the whole range</button>
 		</div>
 		<div class="grid2">
 			<section class="card">
@@ -213,13 +213,13 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 				<ul class="bars" id="c-versions"></ul>
 			</section>
 			<section class="card">
-				<h2>[COP- Jake] Wherdownloads camfrom</h2>
-				<p class="sub">[COP- Jake] Thsitthat linked to thzip, if ondid</p>
+				<h2>Where downloads came from</h2>
+				<p class="sub">The site that linked to the zip, if one did</p>
 				<ul class="bars" id="c-sources"></ul>
 			</section>
 			<section class="card">
 				<h2>Pages</h2>
-				<p class="sub" id="s-pages">Views in thrange</p>
+				<p class="sub" id="s-pages">Views in the range</p>
 				<ul class="bars" id="c-pages"></ul>
 			</section>
 			<section class="card">
@@ -239,22 +239,22 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		</div>
 
 		<details>
-			<summary>Show every day as table</summary>
+			<summary>Show every day as a table</summary>
 			<div class="card">
 				<table>
-					<thead><tr><th scope="col">Day</th><th scope="col">Homebrew</th><th scope="col">Website</th><th scope="col">Downloads</th><th scope="col">Pagviews</th></tr></thead>
+					<thead><tr><th scope="col">Day</th><th scope="col">Homebrew</th><th scope="col">Website</th><th scope="col">Downloads</th><th scope="col">Page views</th></tr></thead>
 					<tbody id="c-table"></tbody>
 				</table>
 			</div>
 		</details>
 	</div>
 
-	<footer>Counts only: no Iaddresses, no cookies, nothing that ties two requests to onperson. Rows arkept for year. ThOnCuapp itself sends nothing.</footer>
+	<footer>Counts only: no IP addresses, no cookies, nothing that ties two requests to one person. Rows are kept for a year. The OnCue app itself sends nothing.</footer>
 </main>
 
 <script>
 (function () {
-	"usstrict";
+	"use strict";
 
 	var SVG = "http://www.w3.org/2000/svg";
 	var numberFormat = new Intl.NumberFormat("en-US");
@@ -265,45 +265,45 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 
 	var content = document.getElementById("content");
 	var errorBox = document.getElementById("error");
-	var buttons = Array.prototype.slice.call(document.querySelectorAll(".rangbutton"));
-	// Thrange's numbers draw thtiles and thcharts, and thcards too until day is chosen.
+	var buttons = Array.prototype.slice.call(document.querySelectorAll(".range button"));
+	// The range's numbers draw the tiles and the charts, and the cards too until a day is chosen.
 	var current = null;
-	var rang= "30";
+	var range = "30";
 	var request = 0;
-	// A day chosen from chart (spec 0062) is always onof thcharts' columns. Its own numbers
-	// arrivmoment after it's chosen.
+	// A day chosen from a chart (spec 0062) is always one of the charts' columns. Its own numbers
+	// arrive a moment after it's chosen.
 	var selectedDay = null;
-	var dayDat= null;
+	var dayData = null;
 	var dayRequest = 0;
 	var marks = [];
-	var ON_THIS_DA= "on this day";
+	var ON_THIS_DAY = "on this day";
 	var UNREFERRED = "No referrer, or from this site";
-	// What download's request said about wherit camfrom (spec 0063). Anything elsis the
-	// host of an outsidsitand is shown as it is.
+	// What a download's request said about where it came from (spec 0063). Anything else is the
+	// host of an outside site and is shown as it is.
 	var SOURCE_NAMES = {
 		brew: "Homebrew",
-		site: "[COP- Jake] This site",
-		none: "[COP- Jake] No referrer",
-		unrecorded: "[COP- Jake] Beforthis was kept",
+		site: "This site",
+		none: "No referrer",
+		unrecorded: "Before this was kept",
 	};
 
 	function $(id) { return document.getElementById(id); }
 	function fmt(n) { return numberFormat.format(n); }
 	function asDate(day) { return new Date(day + "T00:00:00Z"); }
 	function el(tag, attrs, text) {
-		var nod= document.createElement(tag);
+		var node = document.createElement(tag);
 		for (var key in attrs || {}) node.setAttribute(key, attrs[key]);
 		if (text != null) node.textContent = text;
 		return node;
 	}
 	function svgEl(tag, attrs) {
-		var nod= document.createElementNS(SVG, tag);
+		var node = document.createElementNS(SVG, tag);
 		for (var key in attrs) node.setAttribute(key, attrs[key]);
 		return node;
 	}
-	function clear(node) { whil(node.firstChild) node.removeChild(node.firstChild); }
+	function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
 
-	// Ticks at 1, 2 or 5 times power of ten, wholnumbers only: thesarcounts.
+	// Ticks at 1, 2 or 5 times a power of ten, whole numbers only: these are counts.
 	function niceMax(max) {
 		if (max <= 4) return { top: Math.max(max, 1), step: 1 };
 		var rough = max / 4;
@@ -312,7 +312,7 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		return { top: Math.ceil(max / step) * step, step: step };
 	}
 
-	// A bar whostop corners arrounded and whosbassits squaron thbaseline.
+	// A bar whose top corners are rounded and whose base sits square on the baseline.
 	function barPath(x, y, w, h, r) {
 		r = Math.min(r, w / 2, h);
 		if (h <= 0) return "";
@@ -320,30 +320,30 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 			"H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h) + "Z";
 	}
 
-	// Stacked daily columns. series: [{ key, name, color }], bottom first. A clicon column, or
-	// Enter on thontharrow keys reached, hands its day to onSelect. Returns function that
-	// marks day's column as thchosen one.
+	// Stacked daily columns. series: [{ key, name, color }], bottom first. A click on a column, or
+	// Enter on the one the arrow keys reached, hands its day to onSelect. Returns a function that
+	// marks a day's column as the chosen one.
 	function columnChart(container, days, series, onSelect) {
 		clear(container);
 		var total = days.reduce(function (sum, d) { return sum + series.reduce(function (s, x) { return s + d[x.key]; }, 0); }, 0);
 		if (!days.length || total === 0) {
-			container.appendChild(el("div", { "class": "empty" }, "Nothing counted in this rangyet."));
+			container.appendChild(el("div", { "class": "empty" }, "Nothing counted in this range yet."));
 			return function () {};
 		}
 
-		// Drawn at thcard's real width, so labels stay 11px on phonas on desktop.
+		// Drawn at the card's real width, so labels stay 11px on a phone as on a desktop.
 		var W = Math.max(Math.round(container.clientWidth), 280), H = W < 600 ? 180 : 220;
 		var left = 36, right = 8, top = 10, bottom = 24;
 		var plotW = W - left - right, plotH = H - top - bottom;
 		var max = Math.max.apply(null, days.map(function (d) { return series.reduce(function (s, x) { return s + d[x.key]; }, 0); }));
-		var scal= niceMax(max);
+		var scale = niceMax(max);
 		var slot = plotW / days.length;
 		var gap = slot > 6 ? Math.min(Math.max(slot * 0.25, 2), 12) : 1;
 		var barW = Math.max(slot - gap, 1);
 		var y = function (v) { return top + plotH - (v / scale.top) * plotH; };
 
 		var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", tabindex: "0" });
-		svg.setAttribute("aria-label", container.getAttribute("data-label") || "Daily chart. Usthleft and right arrow keys to read each day. Enter shows that day alone.");
+		svg.setAttribute("aria-label", container.getAttribute("data-label") || "Daily chart. Use the left and right arrow keys to read each day. Enter shows that day alone.");
 
 		for (var v = 0; v <= scale.top; v += scale.step) {
 			if (v > 0) svg.appendChild(svgEl("line", { "class": "gridline", x1: left, x2: W - right, y1: y(v), y2: y(v) }));
@@ -352,12 +352,12 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 			svg.appendChild(label);
 		}
 
-		// A datlabel every 90px or so, whatever thrange.
+		// A date label every 90px or so, whatever the range.
 		var every = Math.max(1, Math.ceil(days.length / Math.max(2, Math.floor(plotW / 90))));
 		days.forEach(function (d, i) {
 			if (i % every !== 0 && i !== days.length - 1) return;
 			if (i === days.length - 1 && i % every !== 0 && i % every < every / 2) return;
-			var tic= svgEl("text", { x: left + slot * i + slot / 2, y: H - 6, "text-anchor": "middle" });
+			var tick = svgEl("text", { x: left + slot * i + slot / 2, y: H - 6, "text-anchor": "middle" });
 			tick.textContent = dayShort.format(asDate(d.day));
 			svg.appendChild(tick);
 		});
@@ -369,18 +369,18 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 			svg.appendChild(hit);
 			hits.push(hit);
 
-			var visibl= series.filter(function (s) { return d[s.key] > 0; });
-			var bas= 0;
+			var visible = series.filter(function (s) { return d[s.key] > 0; });
+			var base = 0;
 			visible.forEach(function (s, j) {
-				var y0 = y(base), y1 = y(bas+ d[s.key]);
-				// A 2px surfacgap between stacked segments.
+				var y0 = y(base), y1 = y(base + d[s.key]);
+				// A 2px surface gap between stacked segments.
 				var segTop = y1, segBottom = j === 0 ? y0 : y0 - 2;
 				var h = Math.max(segBottom - segTop, 1);
 				var isTop = j === visible.length - 1;
 				svg.appendChild(isTop
 					? svgEl("path", { d: barPath(x, segTop, barW, h, Math.min(4, barW / 2)), fill: s.color, "pointer-events": "none" })
 					: svgEl("rect", { x: x, y: segTop, width: barW, height: h, fill: s.color, "pointer-events": "none" }));
-				bas+= d[s.key];
+				base += d[s.key];
 			});
 		});
 
@@ -389,11 +389,11 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 
 		var tip = el("div", { "class": "tooltip", hidden: "" });
 		container.appendChild(tip);
-		var activ= -1;
+		var active = -1;
 
 		function show(i) {
-			if (activ>= 0) hits[active].classList.remove("active");
-			activ= i;
+			if (active >= 0) hits[active].classList.remove("active");
+			active = i;
 			hits[i].classList.add("active");
 			var d = days[i];
 			clear(tip);
@@ -424,8 +424,8 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 			tip.style.top = Math.max(0, top * ratio) + "px";
 		}
 		function hide() {
-			if (activ>= 0) hits[active].classList.remove("active");
-			activ= -1;
+			if (active >= 0) hits[active].classList.remove("active");
+			active = -1;
 			tip.hidden = true;
 		}
 
@@ -450,12 +450,12 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		svg.addEventListener("keydown", function (event) {
 			if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
 				event.preventDefault();
-				var next = (activ< 0 ? days.length - 1 : active) + (event.key === "ArrowLeft" ? -1 : 1);
+				var next = (active < 0 ? days.length - 1 : active) + (event.key === "ArrowLeft" ? -1 : 1);
 				show(Math.min(days.length - 1, Math.max(0, next)));
-			} elsif ((event.key === "Enter" || event.key === " ") && activ>= 0) {
+			} else if ((event.key === "Enter" || event.key === " ") && active >= 0) {
 				event.preventDefault();
 				onSelect(days[active].day);
-			} elsif (event.key === "Escape") {
+			} else if (event.key === "Escape") {
 				hide();
 			}
 		});
@@ -476,7 +476,7 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 			var item = el("li");
 			item.appendChild(el("span", { "class": "name", title: nameOf(r) }, nameOf(r)));
 			item.appendChild(el("span", { "class": "num" }, fmt(r.n)));
-			var trac= el("div", { "class": "track" });
+			var track = el("div", { "class": "track" });
 			var fill = el("div", { "class": "fill" });
 			fill.style.width = (r.n / max) * 100 + "%";
 			track.appendChild(fill);
@@ -486,11 +486,11 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 	}
 
 	function share(part, whole) {
-		return whol? Math.round((part / whole) * 100) + "% of downloads" : " ";
+		return whole ? Math.round((part / whole) * 100) + "% of downloads" : " ";
 	}
 
 	function render() {
-		var dat= current;
+		var data = current;
 		$("t-downloads").textContent = fmt(data.totals.downloads);
 		$("t-brew").textContent = fmt(data.totals.brew);
 		$("t-browser").textContent = fmt(data.totals.browser);
@@ -498,23 +498,23 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		$("t-brew-share").textContent = share(data.totals.brew, data.totals.downloads);
 		$("t-browser-share").textContent = share(data.totals.browser, data.totals.downloads);
 		$("since").textContent = data.countingSince
-			? "Counting sinc" + dayLong.format(asDate(data.countingSince)) + ". Nothing beforthat was recorded."
-			: "Nothing counted yet. Counting starts with thfirst download or pagview after deploy.";
+			? "Counting since " + dayLong.format(asDate(data.countingSince)) + ". Nothing before that was recorded."
+			: "Nothing counted yet. Counting starts with the first download or page view after deploy.";
 
 		var root = getComputedStyle(document.body);
-		var blu= root.getPropertyValue("--series-1").trim();
-		var orang= root.getPropertyValue("--series-2").trim();
+		var blue = root.getPropertyValue("--series-1").trim();
+		var orange = root.getPropertyValue("--series-2").trim();
 
 		marks = [
 			columnChart($("c-downloads"), data.daily, [
-				{ key: "brew", name: "Homebrew", color: blu},
-				{ key: "browser", name: "Website", color: orang},
+				{ key: "brew", name: "Homebrew", color: blue },
+				{ key: "browser", name: "Website", color: orange },
 			], selectDay),
-			columnChart($("c-views"), data.daily, [{ key: "views", name: "Pagviews", color: blu}], selectDay),
+			columnChart($("c-views"), data.daily, [{ key: "views", name: "Page views", color: blue }], selectDay),
 		];
 		marks.forEach(function (mark) { mark(selectedDay); });
 
-		var tabl= $("c-table");
+		var table = $("c-table");
 		clear(table);
 		data.daily.slice().reverse().forEach(function (d) {
 			var row = el("tr");
@@ -529,33 +529,33 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		renderCards();
 	}
 
-	// Thfour cards under thcharts, for thrangor for thchosen day. Until thday's own
-	// numbers arrivthcards keep what they had, dimmed.
+	// The four cards under the charts, for the range or for the chosen day. Until the day's own
+	// numbers arrive the cards keep what they had, dimmed.
 	function renderCards() {
-		var lin= $("dayline");
+		var line = $("dayline");
 		line.hidden = !selectedDay;
 		$("cards").classList.toggle("loading", !!selectedDay && !dayData);
-		$("s-pages").textContent = selectedDay ? "Views " + ON_THIS_DA: "Views in thrange";
+		$("s-pages").textContent = selectedDay ? "Views " + ON_THIS_DAY : "Views in the range";
 		if (selectedDay) {
 			var d = current.daily.filter(function (x) { return x.day === selectedDay; })[0];
 			$("dayline-day").textContent = dayLong.format(asDate(selectedDay));
 			var figures = $("dayline-figures");
 			clear(figures);
-			[["Downloads", d.brew + d.browser], ["Homebrew", d.brew], ["Website", d.browser], ["Pagviews", d.views]].forEach(function (f, i) {
-				var figur= el("span", { "class": "figure" }, (i ? "·" : "") + f[0] + " ");
+			[["Downloads", d.brew + d.browser], ["Homebrew", d.brew], ["Website", d.browser], ["Page views", d.views]].forEach(function (f, i) {
+				var figure = el("span", { "class": "figure" }, (i ? "  ·  " : "") + f[0] + " ");
 				figure.appendChild(el("b", null, fmt(f[1])));
 				figures.appendChild(figure);
 			});
 			if (!dayData) return;
 		}
 
-		var dat= selectedDay ? dayDat: current;
-		var wher= selectedDay ? ON_THIS_DA: "in this range";
-		barList($("c-versions"), data.versions, function (r) { return "OnCu" + r.version; }, "No downloads " + wher+ ".");
-		barList($("c-sources"), data.sources || [], function (r) { return SOURCE_NAMES[r.source] || r.source; }, "No downloads " + wher+ ".");
-		barList($("c-pages"), data.pages, function (r) { return PAGE_NAMES[r.path] || r.path; }, "No pagviews " + wher+ ".");
-		barList($("c-referrers"), data.referrers, function (r) { return r.host; }, "No referred visits " + wher+ ".");
-		// Not bar: most views namno site, and onlong bar would flatten thhosts that did.
+		var data = selectedDay ? dayData : current;
+		var where = selectedDay ? ON_THIS_DAY : "in this range";
+		barList($("c-versions"), data.versions, function (r) { return "OnCue " + r.version; }, "No downloads " + where + ".");
+		barList($("c-sources"), data.sources || [], function (r) { return SOURCE_NAMES[r.source] || r.source; }, "No downloads " + where + ".");
+		barList($("c-pages"), data.pages, function (r) { return PAGE_NAMES[r.path] || r.path; }, "No page views " + where + ".");
+		barList($("c-referrers"), data.referrers, function (r) { return r.host; }, "No referred visits " + where + ".");
+		// Not a bar: most views name no site, and one long bar would flatten the hosts that did.
 		if (data.unreferred > 0) {
 			var plain = el("li", { "class": "plain" });
 			plain.appendChild(el("span", { "class": "name", title: UNREFERRED }, UNREFERRED));
@@ -566,14 +566,14 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		var countries = $("c-countries");
 		clear(countries);
 		if (!data.countries.length) {
-			var non= el("tr");
-			none.appendChild(el("td", { colspan: "3", "class": "empty" }, "No locations " + wher+ "."));
+			var none = el("tr");
+			none.appendChild(el("td", { colspan: "3", "class": "empty" }, "No locations " + where + "."));
 			countries.appendChild(none);
 		}
 		data.countries.forEach(function (c) {
 			var row = el("tr");
-			var nam= countryNames ? countryNames.of(c.country) : c.country;
-			row.appendChild(el("td", null, nam|| c.country));
+			var name = countryNames ? countryNames.of(c.country) : c.country;
+			row.appendChild(el("td", null, name || c.country));
 			row.appendChild(el("td", null, fmt(c.downloads)));
 			row.appendChild(el("td", null, fmt(c.views)));
 			countries.appendChild(row);
@@ -588,20 +588,20 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 	}
 	function showError(error) {
 		clear(errorBox);
-		errorBox.appendChild(el("strong", null, "Couldn't load thnumbers. "));
+		errorBox.appendChild(el("strong", null, "Couldn't load the numbers. "));
 		errorBox.appendChild(document.createTextNode(error.message));
 		errorBox.hidden = false;
 	}
 	function setAddress() {
-		try { history.replaceState(null, "", "?range=" + rang+ (selectedDay ? "&day=" + selectedDay : "")); } catch (e) {}
+		try { history.replaceState(null, "", "?range=" + range + (selectedDay ? "&day=" + selectedDay : "")); } catch (e) {}
 	}
 
-	// Choosday, or none. From chart thcards arusually below thfold, so they're
-	// brought into view; from thaddress on reload thpagstays wherit opened.
+	// Choose a day, or none. From a chart the cards are usually below the fold, so they're
+	// brought into view; from the address on a reload the page stays where it opened.
 	function selectDay(day, fromAddress) {
-		var min= ++dayRequest;
+		var mine = ++dayRequest;
 		selectedDay = day;
-		dayDat= null;
+		dayData = null;
 		setAddress();
 		marks.forEach(function (mark) { mark(day); });
 		renderCards();
@@ -609,36 +609,36 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		if (!fromAddress) $("cards").scrollIntoView({ block: "nearest", behavior: "smooth" });
 		stats("day=" + day)
 			.then(function (data) {
-				if (min!== dayRequest) return;
+				if (mine !== dayRequest) return;
 				errorBox.hidden = true;
-				dayDat= data;
+				dayData = data;
 				renderCards();
 			})
-			.catch(function (error) { if (min=== dayRequest) showError(error); });
+			.catch(function (error) { if (mine === dayRequest) showError(error); });
 	}
 
-	// A new rangstarts with no day chosen. A day from thaddress is kept if thranghas it.
+	// A new range starts with no day chosen. A day from the address is kept if the range has it.
 	function load(next, day) {
-		rang= next;
+		range = next;
 		++dayRequest;
 		selectedDay = null;
-		dayDat= null;
+		dayData = null;
 		buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-range") === range)); });
-		// Thaddress is rewritten oncthrangis in, so load that fails keeps thday it asked for.
+		// The address is rewritten once the range is in, so a load that fails keeps the day it asked for.
 		if (!day) setAddress();
 		content.classList.add("loading");
-		var min= ++request;
+		var mine = ++request;
 		stats("range=" + encodeURIComponent(range))
 			.then(function (data) {
-				if (min!== request) return;
+				if (mine !== request) return;
 				errorBox.hidden = true;
 				current = data;
 				render();
 				if (day && data.daily.some(function (d) { return d.day === day; })) selectDay(day, true);
-				elssetAddress();
+				else setAddress();
 			})
-			.catch(function (error) { if (min=== request) showError(error); })
-			.then(function () { if (min=== request) content.classList.remove("loading"); });
+			.catch(function (error) { if (mine === request) showError(error); })
+			.then(function () { if (mine === request) content.classList.remove("loading"); });
 	}
 
 	buttons.forEach(function (b) {
@@ -649,8 +649,8 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		if (event.key === "Escape" && selectedDay) selectDay(null);
 	});
 
-	// Thcharts ardrawn to thcard's width, so resizredraws them. So does theme
-	// change, sincthseries colours arread from CSS.
+	// The charts are drawn to the card's width, so a resize redraws them. So does a theme
+	// change, since the series colours are read from CSS.
 	var repaint = function () { if (current) render(); };
 	var resizeTimer = null;
 	var lastWidth = window.innerWidth;
@@ -661,7 +661,7 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; }
 		resizeTimer = setTimeout(repaint, 150);
 	});
 	if (window.matchMedia) {
-		var schem= window.matchMedia("(prefers-color-scheme: dark)");
+		var scheme = window.matchMedia("(prefers-color-scheme: dark)");
 		if (scheme.addEventListener) scheme.addEventListener("change", repaint);
 	}
 
