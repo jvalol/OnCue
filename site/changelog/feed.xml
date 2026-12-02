@@ -8,6 +8,13 @@
 		<language>en</language>
 
 		<item>
+			<title>The OnCue website</title>
+			<link>https://oncue.jva.lol/changelog/#site-2026-12-02</link>
+			<guid isPermaLink="false">oncue-site-2026-12-02</guid>
+			<pubDate>Wed, 02 Dec 2026 21:00:00 GMT</pubDate>
+			<description>Nothing in the app changed. The website counts downloads of the zip, and from today each of those counts keeps which site linked to the zip, if one did, the way the count of a page view does. It keeps the site's name and none of the address after it. The privacy page says the same, with the date. I asked AI to draft this entry for me. Any surviving AI smells are my oversight.</description>
+		</item>
+		<item>
 			<title>OnCue 4.22</title>
 			<link>https://oncue.jva.lol/changelog/#v4-22</link>
 			<guid isPermaLink="false">oncue-4.22</guid>

@@ -13,6 +13,10 @@ export const downloads = pgTable(
     channel: text().notNull(),
     // ISO 3166 code from Netlify's geolocation, null when it has none.
     country: text(),
+    // Where the request said it came from (spec 0063, netlify/lib/came-from.ts): "site" for this
+    // site's own pages, "none" for no referrer, otherwise the outside host. Null on rows written
+    // before this was kept. Not named like page_views.referrer_host, which means something else.
+    cameFrom: text("came_from"),
   },
   (t) => [index("downloads_at_idx").on(t.at)],
 );

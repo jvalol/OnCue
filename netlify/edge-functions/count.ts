@@ -5,6 +5,7 @@
 // has gone, and any error is dropped. The user-agent is read to tell brew from a browser and to
 // skip bots, then thrown away; the IP address is never read.
 import type { Config, Context } from "@netlify/edge-functions";
+import { cameFrom, FROM_NONE, FROM_SITE } from "../lib/came-from.ts";
 
 // The old hostname only redirects here (see site/_redirects); the redirected request is the one
 // to count.
@@ -52,9 +53,10 @@ export default async (req: Request, context: Context) => {
   if (!firstByteServed(req, response)) return response;
 
   const country = context.geo?.country?.code ?? null;
+  const from = cameFrom(req.headers.get("referer"), [url.hostname, OLD_HOST]);
   const row = zip
-    ? { kind: "download", version: zip[1], channel: /homebrew/i.test(agent) ? "brew" : "browser", country }
-    : { kind: "page", path: page, referrerHost: referrerHost(req, url), country };
+    ? { kind: "download", version: zip[1], channel: /homebrew/i.test(agent) ? "brew" : "browser", country, cameFrom: from }
+    : { kind: "page", path: page, referrerHost: referrerHost(from), country };
 
   context.waitUntil(
     fetch(new URL("/api/count", url), {
@@ -73,16 +75,10 @@ function firstByteServed(req: Request, response: Response): boolean {
   return /^bytes=0-/.test(req.headers.get("range") ?? "");
 }
 
-function referrerHost(req: Request, url: URL): string | null {
-  const referrer = req.headers.get("referer");
-  if (!referrer) return null;
-  try {
-    const host = new URL(referrer).hostname.toLowerCase();
-    if (!host || host === url.hostname || host === OLD_HOST) return null;
-    return host.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
+// A page view keeps only an outside host: a move between the site's own pages and a visit that
+// named no referrer are both null there (spec 0052). A download keeps the two apart (spec 0063).
+function referrerHost(from: string): string | null {
+  return from === FROM_SITE || from === FROM_NONE ? null : from;
 }
 
 export const config: Config = {

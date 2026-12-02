@@ -6,6 +6,7 @@ import type { Config } from "@netlify/functions";
 import { and, count, desc, isNotNull, isNull, min, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { downloads, pageViews } from "../../db/schema.js";
+import { FROM_NONE, FROM_SITE } from "../lib/came-from.js";
 import { authFailure, checkDashboardAuth } from "../lib/dashboard-auth.js";
 
 const ZONE = "America/Denver";
@@ -43,7 +44,7 @@ export default async (req: Request) => {
   const viewDay = sql<string>`to_char(${pageViews.at} at time zone ${ZONE_SQL}, 'YYYY-MM-DD')`;
   const n = () => sql<number>`count(*)::int`;
 
-  const [downloadsByDay, viewsByDay, versions, pages, referrers, unreferred, downloadCountries, viewCountries, first] =
+  const [downloadsByDay, viewsByDay, versions, cameFrom, pages, referrers, unreferred, downloadCountries, viewCountries, first] =
     await Promise.all([
       db
         .select({ day: downloadDay, channel: downloads.channel, n: n() })
@@ -56,6 +57,11 @@ export default async (req: Request) => {
         .from(downloads)
         .where(inDownloads)
         .groupBy(downloads.version),
+      db
+        .select({ channel: downloads.channel, from: downloads.cameFrom, n: n() })
+        .from(downloads)
+        .where(inDownloads)
+        .groupBy(downloads.channel, downloads.cameFrom),
       db
         .select({ path: pageViews.path, n: n() })
         .from(pageViews)
@@ -115,6 +121,20 @@ export default async (req: Request) => {
   for (const row of downloadCountries) if (row.country) country(row.country).downloads += row.n;
   for (const row of viewCountries) if (row.country) country(row.country).views += row.n;
 
+  // Where the downloads came from (spec 0063), one row per answer, summing to the downloads. A brew
+  // fetch names no referrer and is its own row. "unrecorded" is a row from before this was kept.
+  // The fixed words can't collide with a host, which always has a dot.
+  const sources = new Map<string, number>();
+  for (const row of cameFrom) {
+    const source = row.channel === "brew" ? "brew" : (row.from ?? "unrecorded");
+    sources.set(source, (sources.get(source) ?? 0) + row.n);
+  }
+  const sourceOrder = ["brew", FROM_SITE, FROM_NONE, "unrecorded"];
+  const place = (source: string) => {
+    const i = sourceOrder.indexOf(source);
+    return i < 0 ? 1.5 : i; // outside hosts sit between this site and no referrer
+  };
+
   const dailyRows = [...daily.values()];
   const sum = (pick: (d: (typeof dailyRows)[number]) => number) => dailyRows.reduce((total, d) => total + pick(d), 0);
 
@@ -133,6 +153,9 @@ export default async (req: Request) => {
       },
       daily: dailyRows,
       versions: versions.sort((a, b) => compareVersions(b.version, a.version)),
+      sources: [...sources]
+        .map(([source, n]) => ({ source, n }))
+        .sort((a, b) => place(a.source) - place(b.source) || b.n - a.n),
       pages,
       referrers,
       unreferred: unreferred[0]?.n ?? 0,

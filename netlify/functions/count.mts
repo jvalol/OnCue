@@ -6,6 +6,7 @@
 import type { Config } from "@netlify/functions";
 import { db } from "../../db/index.js";
 import { downloads, pageViews } from "../../db/schema.js";
+import { storedCameFrom } from "../lib/came-from.js";
 
 const VERSION = /^\d+(?:\.\d+){1,3}$/;
 const PAGES = new Set(["/", "/help/", "/changelog/", "/privacy/", "/check/", "/mac-security-camera/"]);
@@ -24,7 +25,8 @@ export default async (req: Request) => {
   if (body.kind === "download") {
     if (typeof body.version !== "string" || !VERSION.test(body.version)) return new Response(null, { status: 400 });
     if (body.channel !== "brew" && body.channel !== "browser") return new Response(null, { status: 400 });
-    await db.insert(downloads).values({ version: body.version, channel: body.channel, country });
+    const cameFrom = storedCameFrom(body.cameFrom);
+    await db.insert(downloads).values({ version: body.version, channel: body.channel, country, cameFrom });
     return new Response(null, { status: 204 });
   }
 
