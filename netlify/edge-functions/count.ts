@@ -16,8 +16,6 @@ const CHECK_TAP = /oncue-check-tap/i;
 // The fediverse fetches a linked page once per instance to build its preview card, which on
 // 2026-10-16 counted as two hundred readers in a day; the fetchers name their software, not a bot.
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|monitor|uptime|headless|lighthouse|mastodon|misskey|akkoma|pleroma|friendica|lemmy|calckey|firefish|sharkey|iceshrimp/i;
-// Fine for a download (someone may fetch the zip with curl), never a reader of a page.
-const TOOL = /^(curl|wget|python|go-http-client|node|axios|okhttp|java)/i;
 
 const PAGES: Record<string, string> = {
   "/": "/",
@@ -38,7 +36,8 @@ const ZIP = /^\/downloads\/OnCue-(\d+(?:\.\d+){1,3})\.zip$/;
 
 export default async (req: Request, context: Context) => {
   // This doesn't stop a HEAD: Netlify hands one over as a GET (measured 2026-12-06, when a HEAD for
-  // the zip wrote a row). Homebrew sends one before each fetch, which stats.mts allows for.
+  // the zip wrote a row). Homebrew sends one before each fetch, which stats.mts allows for, and
+  // opened() keeps one from counting as a reader.
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.hostname === OLD_HOST) return;
@@ -49,7 +48,7 @@ export default async (req: Request, context: Context) => {
   const zip = ZIP.exec(url.pathname);
   const page = PAGES[url.pathname];
   if (!zip && !page) return;
-  if (page && TOOL.test(agent)) return;
+  if (page && !opened(req)) return;
 
   const response = await context.next();
   if (!firstByteServed(req, response)) return response;
@@ -69,6 +68,14 @@ export default async (req: Request, context: Context) => {
   );
   return response;
 };
+
+// A page counts when a browser opened it, which a browser says in this header. A link checker's
+// HEAD, curl and a script's fetch don't. A download can't ask this, since fetching the zip with
+// curl is a download. Safari before 16.4 (March 2023), Chrome before 80 and Firefox before 90
+// don't send the header, so a reader on one of those isn't counted.
+function opened(req: Request): boolean {
+  return req.headers.get("sec-fetch-dest") === "document";
+}
 
 // A resumed download (a Range request that doesn't start at byte 0) is the same download again.
 function firstByteServed(req: Request, response: Response): boolean {
