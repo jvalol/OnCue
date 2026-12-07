@@ -64,6 +64,15 @@ served=$(shasum -a 256 "$work/release.zip" | cut -d' ' -f1)
   fail "the cask pins $cask_sha but $url serves $served.
   brew refuses a hash mismatch, so this cask cannot install"
 
+# --- What a brew install costs the download counts ------------------------------------------------
+
+# brew sends a HEAD first and wants Content-Disposition in the answer. Without it brew repeats
+# the request as a GET, which the site's counter can't tell from a download: one install was
+# counted three times until netlify.toml started sending the header (2026-12-06).
+curl -fsSI -A oncue-check-tap "$url" 2>/dev/null | grep -qi '^content-disposition:' ||
+  fail "$url is served without a Content-Disposition header.
+  brew still installs, but each install is counted as three downloads. See [[headers]] in netlify.toml"
+
 echo "check-tap: $version is installable"
 echo "  cask from $TAP_REMOTE at $tap_commit"
 echo "  zip served at  $url"

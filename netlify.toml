@@ -4,3 +4,12 @@
 [build]
   publish = "site"
   command = ""
+
+# Homebrew asks for a download's headers before it fetches, looking for Content-Disposition, and
+# when the HEAD answer has none it asks again with a GET. The counter took each of those for a
+# download, so one brew install was counted three times until 2026-12-06 (measured that day with
+# one `brew fetch`). With the header on the zips its HEAD is enough. scripts/check-tap looks for it.
+[[headers]]
+  for = "/downloads/*"
+  [headers.values]
+    Content-Disposition = "attachment"
