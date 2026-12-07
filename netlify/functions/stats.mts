@@ -3,7 +3,7 @@
 //
 // Days are Salt Lake City days, since that's where the person reading this is.
 import type { Config } from "@netlify/functions";
-import { and, count, desc, isNotNull, isNull, min, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, isNotNull, isNull, min, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { downloads, pageViews } from "../../db/schema.js";
 import { FROM_NONE, FROM_SITE } from "../lib/came-from.js";
@@ -14,6 +14,10 @@ const ZONE = "America/Denver";
 // selected one when they're identical, and two bound parameters never are.
 const ZONE_SQL = sql.raw(`'${ZONE}'`);
 const RANGES: Record<string, number | null> = { "7": 7, "30": 30, "90": 90, all: null };
+// How soon after one Homebrew row another for the same version and country is taken for the same
+// install. The requests of one install are about a second apart; the rest is room for a slow
+// connection and a cold function, and is a guess. Two real installs this close count as one.
+const SAME_INSTALL = sql.raw("interval '20 seconds'");
 
 export default async (req: Request) => {
   const auth = checkDashboardAuth(req, Netlify.env.get("DASHBOARD_PASSWORD"));
@@ -30,38 +34,57 @@ export default async (req: Request) => {
   // Windows are whole local days, today included. One day is a window that starts and ends on it.
   const today = localDay(new Date());
   const windowStart = days === null ? null : addDays(today, -(days - 1));
-  const localDate = (at: typeof downloads.at | typeof pageViews.at) => sql`(${at} at time zone ${ZONE_SQL})::date`;
-  const inWindow = (at: typeof downloads.at | typeof pageViews.at): SQL | undefined =>
+  const localDate = (at: SQLWrapper) => sql`(${at} at time zone ${ZONE_SQL})::date`;
+  const inWindow = (at: SQLWrapper): SQL | undefined =>
     day !== null
       ? sql`${localDate(at)} = ${day}::date`
       : windowStart
         ? sql`${localDate(at)} >= ${windowStart}::date`
         : undefined;
-  const inDownloads = inWindow(downloads.at);
+  // Homebrew asks for a zip's headers before it fetches it, and Netlify hands a HEAD to the counting
+  // function as a GET (measured 2026-12-06: a HEAD alone wrote a row), so one install writes two
+  // rows a moment apart. It wrote three before the zips sent Content-Disposition (netlify.toml).
+  // Nothing in a row says which request it was, so a brew row that follows another for the same
+  // version and country within SAME_INSTALL isn't counted. The rows stay in the table, and the
+  // gap is taken over the whole table so a day's edge can't split an install.
+  const counted = db
+    .select({
+      at: downloads.at,
+      version: downloads.version,
+      channel: downloads.channel,
+      country: downloads.country,
+      cameFrom: downloads.cameFrom,
+      repeat: sql<boolean | null>`${downloads.channel} = 'brew' and ${downloads.at} - lag(${downloads.at}) over (
+        partition by ${downloads.channel}, ${downloads.version}, ${downloads.country} order by ${downloads.at}
+      ) < ${SAME_INSTALL}`.as("repeat"),
+    })
+    .from(downloads)
+    .as("counted");
+  const inDownloads = and(inWindow(counted.at), sql`${counted.repeat} is not true`);
   const inViews = inWindow(pageViews.at);
 
-  const downloadDay = sql<string>`to_char(${downloads.at} at time zone ${ZONE_SQL}, 'YYYY-MM-DD')`;
+  const downloadDay = sql<string>`to_char(${counted.at} at time zone ${ZONE_SQL}, 'YYYY-MM-DD')`;
   const viewDay = sql<string>`to_char(${pageViews.at} at time zone ${ZONE_SQL}, 'YYYY-MM-DD')`;
   const n = () => sql<number>`count(*)::int`;
 
   const [downloadsByDay, viewsByDay, versions, cameFrom, pages, referrers, unreferred, downloadCountries, viewCountries, first] =
     await Promise.all([
       db
-        .select({ day: downloadDay, channel: downloads.channel, n: n() })
-        .from(downloads)
+        .select({ day: downloadDay, channel: counted.channel, n: n() })
+        .from(counted)
         .where(inDownloads)
-        .groupBy(downloadDay, downloads.channel),
+        .groupBy(downloadDay, counted.channel),
       db.select({ day: viewDay, n: n() }).from(pageViews).where(inViews).groupBy(viewDay),
       db
-        .select({ version: downloads.version, n: n() })
-        .from(downloads)
+        .select({ version: counted.version, n: n() })
+        .from(counted)
         .where(inDownloads)
-        .groupBy(downloads.version),
+        .groupBy(counted.version),
       db
-        .select({ channel: downloads.channel, from: downloads.cameFrom, n: n() })
-        .from(downloads)
+        .select({ channel: counted.channel, from: counted.cameFrom, n: n() })
+        .from(counted)
         .where(inDownloads)
-        .groupBy(downloads.channel, downloads.cameFrom),
+        .groupBy(counted.channel, counted.cameFrom),
       db
         .select({ path: pageViews.path, n: n() })
         .from(pageViews)
@@ -82,10 +105,10 @@ export default async (req: Request) => {
         .from(pageViews)
         .where(and(inViews, isNull(pageViews.referrerHost))),
       db
-        .select({ country: downloads.country, n: n() })
-        .from(downloads)
-        .where(and(inDownloads, isNotNull(downloads.country)))
-        .groupBy(downloads.country),
+        .select({ country: counted.country, n: n() })
+        .from(counted)
+        .where(and(inDownloads, isNotNull(counted.country)))
+        .groupBy(counted.country),
       db
         .select({ country: pageViews.country, n: n() })
         .from(pageViews)

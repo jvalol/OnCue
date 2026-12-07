@@ -6,9 +6,9 @@
   command = ""
 
 # Homebrew asks for a download's headers before it fetches, looking for Content-Disposition, and
-# when the HEAD answer has none it asks again with a GET. The counter took each of those for a
-# download, so one brew install was counted three times until 2026-12-06 (measured that day with
-# one `brew fetch`). With the header on the zips its HEAD is enough. scripts/check-tap looks for it.
+# when the HEAD answer has none it asks again with a GET. With the header its HEAD is enough. The
+# count doesn't lean on this: one install is still two requests, and netlify/functions/stats.mts
+# is what counts them once.
 [[headers]]
   for = "/downloads/*"
   [headers.values]

@@ -37,6 +37,8 @@ const PAGES: Record<string, string> = {
 const ZIP = /^\/downloads\/OnCue-(\d+(?:\.\d+){1,3})\.zip$/;
 
 export default async (req: Request, context: Context) => {
+  // This doesn't stop a HEAD: Netlify hands one over as a GET (measured 2026-12-06, when a HEAD for
+  // the zip wrote a row). Homebrew sends one before each fetch, which stats.mts allows for.
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.hostname === OLD_HOST) return;
